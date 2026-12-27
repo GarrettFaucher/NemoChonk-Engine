@@ -8837,7 +8837,8 @@ bool NemoChonkEngine::run_fused_multi_spec_flash_graph(
         cudaGraph_t cap = nullptr;
         NC_CUDA_CHECK(cudaStreamBeginCapture(main_stream_, cudaStreamCaptureModeThreadLocal));
         launch_pack_verify_tokens(scratch_.d_verify_window, d_pack_map, scratch_.d_tokens, R, main_stream_);
-        emit_trunk_dev_kernels_flash_tp(B, /*max_rows=*/4, R, long_ctx,
+        // A K=4 lane has 5 rows: the captured SMQA grid must cover them, or its last row keeps stale scratch data.
+        emit_trunk_dev_kernels_flash_tp(B, max_row_chk, R, long_ctx,
                                         scratch_.d_smqa_lane_batch + Scratchpad::SMQA_TRUNK_SLOT);
         launch_linear_f32_out(scratch_.final_hidden, head, scratch_.logits_local_f32, R, main_stream_);
         launch_rdma_dist_global_max_f32(
